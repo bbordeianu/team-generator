@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Team Generator</title>
+
+    <style>
+/* --------------------------------------------------
+   🌈 PALETTE E LAYOUT GENERALE
+-------------------------------------------------- */
+body {
+    font-family: "Inter", Arial, sans-serif;
+    background: #f5f5f5;
+    margin: 0;
+    padding: 20px;
+    color: #424242;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+/* --------------------------------------------------
+   🔘 PULSANTI MODERNI
+-------------------------------------------------- */
+button {
+    background: #1976d2;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #125ea3;
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+/* --------------------------------------------------
+   🧩 FORM GIOCATORE + INPUT COMPATTI
+-------------------------------------------------- */
+input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+/* INPUT NUMERICI COMPATTI (attributi + numero squadre + min/max giocatori) */
+.small-input {
+    width: 80px !important;
+    padding: 6px;
+    text-align: center;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+label {
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: block;
+}
+
+/* --------------------------------------------------
+   🟦 BOX SQUADRE (NUOVO DESIGN)
+-------------------------------------------------- */
+.team-box {
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    background: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    transition: 0.2s;
+}
+
+.team-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.team-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #1976d2;
+}
+
+/* Colori squadra eleganti */
+.team-color-1 { border-left: 6px solid #1976d2; }
+.team-color-2 { border-left: 6px solid #43a047; }
+.team-color-3 { border-left: 6px solid #e53935; }
+.team-color-4 { border-left: 6px solid #ffb300; }
+
+/* --------------------------------------------------
+   🟩 LISTA GIOCATORI (per eliminazione)
+-------------------------------------------------- */
+.player-item {
+    padding: 5px 10px;
+    margin: 3px 0;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    cursor: pointer;
+    background: white;
+    transition: 0.2s;
+}
+
+.player-item:hover {
+    background: #f0f0f0;
+}
+
+.player-item.selected {
+    background-color: #ffdddd;
+    border-color: #e53935;
+}
+
+/* --------------------------------------------------
+   🟧 TABELLA GIOCATORI — DASHBOARD STYLE
+-------------------------------------------------- */
+#playersTable {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 6px; /* spazio tra le righe */
+    margin-bottom: 25px;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 14px;
+}
+
+#playersTable thead th {
+    background: #1976d2;
+    color: white;
+    padding: 12px;
+    text-align: left;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 6px 6px 0 0;
+}
+
+#playersTable tbody tr {
+    background: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    border-radius: 6px;
+    transition: 0.2s;
+}
+
+#playersTable tbody tr:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+#playersTable td {
+    padding: 10px 12px;
+    border: none;
+}
+
+/* Arrotondamento delle righe */
+#playersTable tbody tr td:first-child {
+    border-radius: 6px 0 0 6px;
+}
+#playersTable tbody tr td:last-child {
+    border-radius: 0 6px 6px 0;
+}
+
+/* Evidenziazione colonna ordinata */
+th.sorted-asc,
+th.sorted-desc {
+    background: #125ea3 !important;
+}
+
+/* Frecce ordinamento */
+#playersTable th .arrow {
+    font-size: 12px;
+    margin-left: 6px;
+    opacity: 0.8;
+}
+/* --------------------------------------------------
+   🟥 COLORI DINAMICI PER I VALORI
+-------------------------------------------------- */
+.value-low {
+    color: #b30000;
+    font-weight: bold;
+}
+
+.value-mid {
+    color: #cc7a00;
+    font-weight: bold;
+}
+
+.value-high {
+    color: #008000;
+    font-weight: bold;
+}
+
+/* --------------------------------------------------
+   ⬆⬇ FRECCE ORDINAMENTO COLONNE
+-------------------------------------------------- */
+#playersTable th .arrow {
+    font-size: 12px;
+    margin-left: 5px;
+    opacity: 0.4;
+}
+
+#playersTable th.sorted-asc .arrow {
+    opacity: 1;
+    content: "↑";
+}
+
+#playersTable th.sorted-desc .arrow {
+    opacity: 1;
+    content: "↓";
+}
+
+/* --------------------------------------------------
+   ✨ MICRO-ANIMAZIONI
+-------------------------------------------------- */
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+/* --------------------------------------------------
+   🔧 FIX: Campo Nome più compatto
+-------------------------------------------------- */
+#playerName {
+    width: 280px !important;
+}
+
+/* --------------------------------------------------
+   🔧 FIX: Lista giocatori da eliminare più stretta
+-------------------------------------------------- */
+#deletePlayersList {
+    max-width: 300px;
+}
+
+.player-item {
+    width: 100%;
+    max-width: 280px;
+}
+/* --------------------------------------------------
+   📱 MOBILE-FRIENDLY VERSION (max-width: 768px)
+-------------------------------------------------- */
+@media (max-width: 768px) {
+
+    /* Layout generale */
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        width: 100%;
+        padding: 0;
+    }
+
+    /* Form più compatto */
+    label {
+        font-size: 14px;
+    }
+
+    input[type="text"],
+    .small-input {
+        width: 100% !important;
+        font-size: 14px;
+    }
+
+    #playerName {
+        width: 100% !important;
+    }
+
+    /* Pulsanti più grandi e touch-friendly */
+    button {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 12px;
+        font-size: 16px;
+    }
+
+    /* Tabella dashboard adattata */
+    #playersTable {
+        border-spacing: 0 4px;
+        font-size: 13px;
+    }
+
+    #playersTable thead {
+        display: none; /* Nasconde l'header su mobile */
+    }
+
+    #playersTable tbody tr {
+        display: block;
+        margin-bottom: 12px;
+        padding: 10px;
+    }
+
+    #playersTable td {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 4px;
+        font-size: 14px;
+        border: none;
+    }
+
+    #playersTable td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #1976d2;
+    }
+
+    /* Box squadre più compatti */
+    .team-box {
+        padding: 12px;
+        margin-bottom: 15px;
+    }
+
+    .team-title {
+        font-size: 18px;
+    }
+
+    /* Lista giocatori da eliminare */
+    #deletePlayersList {
+        max-width: 100%;
+    }
+
+    .player-item {
+        width: 100%;
+        font-size: 14px;
+        padding: 8px;
+    }
+}
+</style>
+</head>
+<body>
+    <h1>Team Generator</h1>
+
+    <h2>Gestione giocatori</h2>
+
+    <h3>Inserisci o modifica giocatore</h3>
+    <p>Compila i dati del giocatore e clicca "Salva giocatore".</p>
+
+    <label>Nome:</label>
+    <input id="playerName" type="text">
+    <br><br>
+
+    <label>Corsa:</label>
+    <input id="corsa" type="number" min="0" max="100">
+    <br><br>
+
+    <label>Tiro:</label>
+    <input id="tiro" type="number" min="0" max="100">
+    <br><br>
+
+    <label>Passaggio:</label>
+    <input id="passaggio" type="number" min="0" max="100">
+    <br><br>
+
+    <label>Dribbling:</label>
+    <input id="dribbling" type="number" min="0" max="100">
+    <br><br>
+
+    <label>Difesa:</label>
+    <input id="difesa" type="number" min="0" max="100">
+    <br><br>
+
+    <label>Fisico:</label>
+    <input id="fisico" type="number" min="0" max="100">
+    <br><br>
+
+    <button id="savePlayerBtn">Salva giocatore</button>
+    <br>
+    
+    <h3>Giocatori salvati</h3>
+
+    <table id="playersTable">
+    <thead>
+    <tr>
+        <th data-col="name">Nome <span class="arrow"></span></th>
+        <th data-col="0">Corsa <span class="arrow"></span></th>
+        <th data-col="1">Tiro <span class="arrow"></span></th>
+        <th data-col="2">Passaggio <span class="arrow"></span></th>
+        <th data-col="3">Dribbling <span class="arrow"></span></th>
+        <th data-col="4">Difesa <span class="arrow"></span></th>
+        <th data-col="5">Fisico <span class="arrow"></span></th>
+        <th data-col="overall">Overall <span class="arrow"></span></th>
+    </tr>
+    </thead>
+
+    <tbody id="playersList"></tbody>
+    </table>
+
+    <h3>Gestione giocatori</h3>
+    <div id="deletePlayersContainer">
+    <h4>Seleziona giocatori da eliminare:</h4>
+    <div id="deletePlayersList"></div>
+    <br>
+    <button id="deleteSelectedBtn">Cancella selezionati</button>
+    </div>
+    <br>
+    <button id="clearPlayersBtn">Cancella tutti i giocatori</button>
+
+    <h2>Generazione squadre</h2>
+
+    <p>Inserisci i nomi dei giocatori (uno per riga):</p>
+    <textarea id="input" rows="10" cols="50" placeholder="Mario&#10;Luca&#10;Franco"></textarea>
+    <br><br>
+
+    <h3>Giocatori che DEVONO stare insieme</h3>
+    <textarea id="mustTogether" rows="4" cols="50" placeholder="Marco, Luca&#10;Franco, Beppe, Giulio"></textarea>
+    <br><br>
+
+    <h3>Giocatori che NON DEVONO stare insieme</h3>
+    <textarea id="mustNotTogether" rows="4" cols="50" placeholder="Marco, Paolo&#10;Franco, Beppe"></textarea>
+    <br><br>
+
+    Numero di squadre: <input id="numTeams" type="number" min="2" value="2">
+    <br><br>
+    Minimo giocatori per squadra: <input id="minPlayers" type="number" min="1" value="1">
+    <br><br>
+    Massimo giocatori per squadra: <input id="maxPlayers" type="number" min="1" value="10">
+    <br><br>
+
+    <button id="generaBtn">Genera squadre</button>
+    <button id="resetBtn">Reset</button>
+    <button id="copyBtn">Copia squadre</button>
+
+    <h2>Risultato:</h2>
+    <pre id="output"></pre>
+
+   <script>
+/* ------------------------------
+   FUNZIONI DI STORAGE
+------------------------------ */
+
+function loadPlayersFromStorage() {
+    const data = localStorage.getItem("players");
+    if (!data) return [];
+    try {
+        return JSON.parse(data);
+    } catch {
+        return [];
+    }
+}
+
+function savePlayersToStorage(players) {
+    localStorage.setItem("players", JSON.stringify(players));
+}
+function getValueClass(v) { 
+    if (v >= 75) return "value-high"; 
+    if (v >= 50) return "value-mid"; 
+    return "value-low"; 
+}
+function renderPlayersList() {
+    const players = loadPlayersFromStorage();
+    const tableBody = document.getElementById("playersList");
+    const deleteList = document.getElementById("deletePlayersList");
+
+    tableBody.innerHTML = "";
+    deleteList.innerHTML = "";
+
+    if (!players || players.length === 0) {
+        tableBody.innerHTML = `
+            <tr><td colspan="8"><em>Nessun giocatore salvato.</em></td></tr>
+        `;
+        deleteList.innerHTML = "<em>Nessun giocatore da eliminare.</em>";
+        return;
+    }
+    
+    // ⭐ ORDINA PER OVERALL (dal più alto al più basso)
+    players.sort((a, b) => Number(b.overall) - Number(a.overall));
+
+    players.forEach(p => {
+        const row = document.createElement("tr");
+
+       row.innerHTML = `
+    <td data-label="Nome">${p.name}</td>
+    <td data-label="Corsa">${p.scores[0]}</td>
+    <td data-label="Tiro">${p.scores[1]}</td>
+    <td data-label="Passaggio">${p.scores[2]}</td>
+    <td data-label="Dribbling">${p.scores[3]}</td>
+    <td data-label="Difesa">${p.scores[4]}</td>
+    <td data-label="Fisico">${p.scores[5]}</td>
+    <td data-label="Overall">${p.overall}</td>
+`;
+
+
+
+        tableBody.appendChild(row);
+
+        const delItem = document.createElement("div");
+        delItem.classList.add("player-item");
+        delItem.textContent = p.name;
+
+        delItem.addEventListener("click", () => {
+            delItem.classList.toggle("selected");
+        });
+
+        deleteList.appendChild(delItem);
+    });
+}
+
+/* ------------------------------
+   SALVATAGGIO / MODIFICA GIOCATORE
+------------------------------ */
+
+document.getElementById("savePlayerBtn").addEventListener("click", function() {
+    const name = document.getElementById("playerName").value.trim();
+    const corsa = Number(document.getElementById("corsa").value);
+    const tiro = Number(document.getElementById("tiro").value);
+    const passaggio = Number(document.getElementById("passaggio").value);
+    const dribbling = Number(document.getElementById("dribbling").value);
+    const difesa = Number(document.getElementById("difesa").value);
+    const fisico = Number(document.getElementById("fisico").value);
+
+    if (!name) {
+        document.getElementById("output").textContent = "Errore: il nome del giocatore è obbligatorio.";
+        return;
+    }
+
+    const scores = [corsa, tiro, passaggio, dribbling, difesa, fisico];
+
+    if (scores.some(v => isNaN(v))) {
+        document.getElementById("output").textContent =
+            "Errore: tutti i valori devono essere numeri.";
+        return;
+    }
+
+    // ⭐ CALCOLO OVERALL CON LA TUA REGOLA
+    let overallRaw = scores.reduce((a, b) => a + b, 0) / 6;
+    let decimal = overallRaw - Math.floor(overallRaw);
+
+    let overall = decimal <= 0.5
+        ? Math.floor(overallRaw)
+        : Math.ceil(overallRaw);
+
+    // ⭐ CARICAMENTO E SALVATAGGIO
+    let players = loadPlayersFromStorage();
+
+    const existingIndex = players.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+    const playerData = { name, scores, overall };
+
+    if (existingIndex >= 0) {
+        players[existingIndex] = playerData;
+    } else {
+        players.push(playerData);
+    }
+
+    savePlayersToStorage(players);
+    renderPlayersList();
+
+    // ⭐ PULIZIA CAMPI
+    document.getElementById("playerName").value = "";
+    document.getElementById("corsa").value = "";
+    document.getElementById("tiro").value = "";
+    document.getElementById("passaggio").value = "";
+    document.getElementById("dribbling").value = "";
+    document.getElementById("difesa").value = "";
+    document.getElementById("fisico").value = "";
+
+    document.getElementById("output").textContent = `Giocatore "${name}" salvato correttamente.`;
+});
+
+/* ------------------------------
+   GENERAZIONE SQUADRE
+------------------------------ */
+
+document.getElementById("generaBtn").addEventListener("click", function() {
+
+    renderPlayersList();
+
+    const rawText = document.getElementById("input").value.trim();
+    const names = rawText.split("\n").map(n => n.trim()).filter(n => n !== "");
+
+    if (names.length === 0) {
+        document.getElementById("output").textContent = "Errore: nessun nome di giocatore inserito.";
+        return;
+    }
+
+    const allPlayers = loadPlayersFromStorage();
+    let players = [];
+
+    for (let name of names) {
+        const found = allPlayers.find(p => p.name.toLowerCase() === name.toLowerCase());
+        if (!found) {
+            document.getElementById("output").textContent =
+                `Errore: il giocatore "${name}" non è presente tra i giocatori salvati.`;
+            return;
+        }
+        players.push(found);
+    }
+
+    const numTeams = Number(document.getElementById("numTeams").value);
+    const minPlayers = Number(document.getElementById("minPlayers").value);
+    const maxPlayers = Number(document.getElementById("maxPlayers").value);
+
+    if (numTeams < 2) {
+        document.getElementById("output").textContent = "Errore: devi creare almeno 2 squadre.";
+        return;
+    }
+
+    if (minPlayers > maxPlayers) {
+        document.getElementById("output").textContent =
+            "Errore: il minimo non può essere maggiore del massimo.";
+        return;
+    }
+
+    const totalPlayers = players.length;
+
+    if (numTeams * minPlayers > totalPlayers) {
+        document.getElementById("output").textContent =
+            "Errore: non ci sono abbastanza giocatori per rispettare il minimo per squadra.";
+        return;
+    }
+
+    if (numTeams * maxPlayers < totalPlayers) {
+        document.getElementById("output").textContent =
+            "Errore: troppi giocatori per il massimo consentito per squadra.";
+        return;
+    }
+
+    /* ------------------------------
+       PARSING VINCOLI
+    ------------------------------ */
+
+    const mustTogetherText = document.getElementById("mustTogether").value.trim();
+    const mustNotTogetherText = document.getElementById("mustNotTogether").value.trim();
+
+    let mustTogetherGroups = [];
+    let mustNotTogetherPairs = [];
+
+    if (mustTogetherText !== "") {
+        mustTogetherGroups = mustTogetherText.split("\n").map(line =>
+            line.split(",").map(n => n.trim()).filter(n => n !== "")
+        );
+    }
+
+    if (mustNotTogetherText !== "") {
+        mustNotTogetherPairs = mustNotTogetherText.split("\n").map(line =>
+            line.split(",").map(n => n.trim()).filter(n => n !== "")
+        );
+    }
+
+    mustTogetherGroups = mustTogetherGroups.filter(g => g.length > 0);
+    mustNotTogetherPairs = mustNotTogetherPairs.filter(g => g.length > 0);
+
+    /* ------------------------------
+       CREAZIONE BLOCCHI
+    ------------------------------ */
+
+    function createBlocks(players) {
+        let used = new Set();
+        let blocks = [];
+
+        for (let group of mustTogetherGroups) {
+            let blockMembers = [];
+            for (let name of group) {
+                const p = players.find(pl => pl.name.toLowerCase() === name.toLowerCase());
+                if (p) {
+                    blockMembers.push(p);
+                    used.add(p.name.toLowerCase());
+                }
+            }
+            if (blockMembers.length > 0) {
+                const overall = blockMembers.reduce((a, b) => a + b.overall, 0) / blockMembers.length;
+                blocks.push({ members: blockMembers, overall, size: blockMembers.length });
+            }
+        }
+
+        for (let p of players) {
+            if (!used.has(p.name.toLowerCase())) {
+                blocks.push({ members: [p], overall: p.overall, size: 1 });
+            }
+        }
+
+        return blocks;
+    }
+
+    /* ------------------------------
+       VALUTAZIONE SOLUZIONE
+    ------------------------------ */
+
+    function evaluate(teams, violated) {
+        let totals = teams.map(t => t.totalOverall);
+        let diff = Math.max(...totals) - Math.min(...totals);
+
+        let penalty = violated ? 50 : 0;
+
+        return -(diff + penalty);
+    }
+
+    /* ------------------------------
+       GENERAZIONE SOLUZIONE BASE
+    ------------------------------ */
+
+    function generateBaseSolution() {
+        let blocks = createBlocks(players);
+
+        for (let i = blocks.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [blocks[i], blocks[j]] = [blocks[j], blocks[i]];
+        }
+
+        let teams = Array.from({ length: numTeams }, () => ({
+            players: [],
+            totalOverall: 0
+        }));
+
+        let violated = false;
+
+        for (let block of blocks) {
+
+            let assigned = false;
+
+            for (let team of teams.sort((a, b) => a.totalOverall - b.totalOverall)) {
+
+                if (team.players.length + block.size > maxPlayers) continue;
+
+                let conflict = false;
+
+                for (let pair of mustNotTogetherPairs) {
+                    const [a, b] = pair.map(x => x.toLowerCase());
+
+                    const blockHasA = block.members.some(m => m.name.toLowerCase() === a);
+                    const blockHasB = block.members.some(m => m.name.toLowerCase() === b);
+
+                    const teamHasA = team.players.some(m => m.name.toLowerCase() === a);
+                    const teamHasB = team.players.some(m => m.name.toLowerCase() === b);
+
+                    if ((blockHasA && teamHasB) || (blockHasB && teamHasA)) {
+                        conflict = true;
+                        break;
+                    }
+                }
+
+                if (conflict) continue;
+
+                team.players.push(...block.members);
+                team.totalOverall += block.overall;
+                assigned = true;
+                break;
+            }
+
+            if (!assigned) {
+                violated = true;
+                teams.sort((a, b) => a.totalOverall - b.totalOverall)[0].players.push(...block.members);
+            }
+        }
+
+        return { teams, violated };
+    }
+
+    /* ------------------------------
+       MIGLIORAMENTO LOCALE
+    ------------------------------ */
+
+    function improveSolution(solution) {
+        let improved = true;
+
+        while (improved) {
+            improved = false;
+
+            for (let i = 0; i < numTeams; i++) {
+                for (let j = i + 1; j < numTeams; j++) {
+
+                    let teamA = solution.teams[i];
+                    let teamB = solution.teams[j];
+
+                    for (let pA of [...teamA.players]) {
+                        for (let pB of [...teamB.players]) {
+
+                            let newA = teamA.players.filter(p => p !== pA).concat([pB]);
+                            let newB = teamB.players.filter(p => p !== pB).concat([pA]);
+
+                            if (newA.length > maxPlayers || newB.length > maxPlayers) continue;
+
+                            let newTeams = JSON.parse(JSON.stringify(solution.teams));
+
+                            newTeams[i].players = newA;
+                            newTeams[j].players = newB;
+
+                            newTeams[i].totalOverall = newA.reduce((a, b) => a + b.overall, 0);
+                            newTeams[j].totalOverall = newB.reduce((a, b) => a + b.overall, 0);
+
+                            let newScore = evaluate(newTeams, solution.violated);
+                            let oldScore = evaluate(solution.teams, solution.violated);
+
+                            if (newScore > oldScore) {
+                                solution.teams = newTeams;
+                                improved = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return solution;
+    }
+
+    /* ------------------------------
+       CICLO DI OTTIMIZZAZIONE
+    ------------------------------ */
+
+    let best = null;
+
+    for (let i = 0; i < 200; i++) {
+        let sol = generateBaseSolution();
+        sol = improveSolution(sol);
+
+        let score = evaluate(sol.teams, sol.violated);
+
+        if (!best || score > best.score) {
+            best = { ...sol, score };
+        }
+    }
+
+/* ------------------------------
+   OUTPUT
+------------------------------ */
+
+let html = "";
+let copyText = ""; // 🔥 testo pulito per la copia
+
+best.teams.forEach((team, i) => {
+
+    // Ordina i giocatori per overall (solo per la visualizzazione)
+    players.sort((a, b) => Number(b.overall) - Number(a.overall));
+
+    // --- HTML grafico (rimane uguale) ---
+    html += `<div class="team-box team-color-${(i % 5) + 1}">`;
+    html += `<div class="team-title">SQUADRA ${i + 1}</div>`;
+
+    team.players.forEach(p => {
+        html += `${p.name} - overall: ${p.overall}<br>`;
+    });
+
+    html += `<br><strong>Totale squadra:</strong> ${team.totalOverall.toFixed(2)}`;
+    html += `</div>`;
+
+    // --- Testo pulito per la copia (solo nomi) ---
+    copyText += `Squadra ${i + 1}\n`;
+    team.players.forEach(p => {
+        copyText += `- ${p.name}\n`;
+    });
+    copyText += `\n`;
+});
+
+// Avviso vincoli violati
+if (best.violated) {
+    html += `<div style="color:red; font-weight:bold;">⚠ Alcuni vincoli non sono stati rispettati perché impossibili da soddisfare.</div>`;
+}
+
+// Mostra l’HTML grafico
+document.getElementById("output").innerHTML = html;
+
+// 🔥 Salva il testo pulito in un attributo nascosto
+document.getElementById("output").setAttribute("data-copy", copyText);
+});
+document.getElementById("resetBtn").addEventListener("click", function() {
+    document.getElementById("input").value = "";
+    document.getElementById("mustTogether").value = "";
+    document.getElementById("mustNotTogether").value = "";
+    document.getElementById("output").textContent = "";
+});
+document.getElementById("copyBtn").addEventListener("click", function() {
+    const outputDiv = document.getElementById("output");
+
+    if (!outputDiv.innerText.trim()) {
+        alert("Non ci sono squadre da copiare.");
+        return;
+    }
+
+    const textToCopy = outputDiv.getAttribute("data-copy");
+
+    navigator.clipboard.writeText(textToCopy)
+        .then(() => {
+            alert("Squadre copiate negli appunti!");
+        })
+        .catch(err => {
+            alert("Errore durante la copia.");
+        });
+});
+document.getElementById("clearPlayersBtn").addEventListener("click", function() {
+    if (confirm("Sei sicuro di voler cancellare TUTTI i giocatori salvati?")) {
+        localStorage.removeItem("players");
+        renderPlayersList();
+        alert("Tutti i giocatori sono stati cancellati.");
+    }
+});
+document.getElementById("deleteSelectedBtn").addEventListener("click", function() {
+    const selectedItems = document.querySelectorAll(".player-item.selected");
+    const selectedNames = Array.from(selectedItems).map(item => item.textContent.trim());
+
+    if (selectedNames.length === 0) {
+        alert("Seleziona almeno un giocatore da cancellare.");
+        return;
+    }
+
+    if (!confirm("Vuoi davvero cancellare i giocatori selezionati?")) {
+        return;
+    }
+
+    let players = loadPlayersFromStorage();
+    players = players.filter(p => !selectedNames.includes(p.name));
+
+    localStorage.setItem("players", JSON.stringify(players));
+    renderPlayersList();
+
+    alert("Giocatori cancellati con successo.");
+});
+/* ------------------------------
+    ORDINAMENTO COLONNE TABELLA
+------------------------------ */
+let lastSortedCol = null;
+let lastDirection = "asc";
+
+document.querySelectorAll("#playersTable th").forEach(th => {
+    th.addEventListener("click", () => sortColumn(th, "asc"));
+    th.addEventListener("dblclick", () => sortColumn(th, "desc"));
+});
+
+function sortColumn(th, direction) {
+    const col = th.getAttribute("data-col");
+    let players = loadPlayersFromStorage();
+
+    // Rimuove frecce precedenti
+    document.querySelectorAll("#playersTable th").forEach(h => {
+        h.classList.remove("sorted-asc", "sorted-desc");
+    });
+
+    // Ordina
+    players.sort((a, b) => {
+        if (col === "name") {
+            return direction === "asc"
+                ? a.name.localeCompare(b.name)
+                : b.name.localeCompare(a.name);
+        }
+
+        if (col === "overall") {
+            return direction === "asc"
+                ? a.overall - b.overall
+                : b.overall - a.overall;
+        }
+
+        // attributi scores[]
+        const idx = Number(col);
+        return direction === "asc"
+            ? a.scores[idx] - b.scores[idx]
+            : b.scores[idx] - a.scores[idx];
+    });
+
+    // Salva e aggiorna tabella
+    savePlayersToStorage(players);
+    renderPlayersList();
+
+    // Aggiunge la freccia corretta
+    if (direction === "asc") {
+        th.classList.add("sorted-asc");
+        th.querySelector(".arrow").textContent = "↑";
+    } else {
+        th.classList.add("sorted-desc");
+        th.querySelector(".arrow").textContent = "↓";
+    }
+
+    lastSortedCol = col;
+    lastDirection = direction;
+}
+
+
+/* ------------------------------
+   INIZIALIZZAZIONE
+------------------------------ */
+
+renderPlayersList();
+</script>
+</body>
+</html>
